@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getMailer } from "@/lib/mail";
 import { leerMes } from "@/lib/facturacion-server";
 import { facturaFranquicia } from "@/lib/facturas-franquicias";
-import { sesionActual } from "@/lib/auth-server";
+import { sesionActual, puede } from "@/lib/auth-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ const lista = (v: unknown) =>
 export async function POST(req: Request) {
   try {
     const sesion = await sesionActual();
-    if (sesion?.rol === "consulta") return NextResponse.json({ error: "Sin permiso." }, { status: 403 });
+    if (!sesion || !(await puede("facturacion:enviar"))) return NextResponse.json({ error: "Sin permiso." }, { status: 403 });
     const b = (await req.json()) as {
       mes?: string;
       codigo?: string;
