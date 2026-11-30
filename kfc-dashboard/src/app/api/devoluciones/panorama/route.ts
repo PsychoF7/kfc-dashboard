@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { withRetryResult } from "@/lib/supabase/retry";
 import { conCache } from "@/lib/cache";
-import { sesionActual } from "@/lib/auth-server";
+import { sesionActual, puede } from "@/lib/auth-server";
 import { acotar, alcanceDe } from "@/lib/alcance";
 
 export const runtime = "nodejs";
@@ -33,7 +33,7 @@ export async function GET(req: Request) {
     p_restaurant: acotar(arrayParam(searchParams, "restaurant"), alcance?.nombres ?? null),
     p_zona: arrayParam(searchParams, "zona"),
     p_estatus: arrayParam(searchParams, "estatus"),
-    p_repartido_por: arrayParam(searchParams, "repartido_por"),
+    p_repartido_por: (await puede("ver_proveedor")) ? arrayParam(searchParams, "repartido_por") : null,
     p_orden_planeada: orden_planeada === null ? null : orden_planeada === "true",
     p_price_min: param(searchParams, "price_min"),
     p_price_max: param(searchParams, "price_max"),
@@ -56,7 +56,7 @@ export async function GET(req: Request) {
     // KFC (consulta) no recibe el desglose por repartidor, ni escondido en la respuesta.
     const sesion = await sesionActual();
     const salida =
-      sesion?.rol === "consulta" && data && typeof data === "object"
+      !(await puede("ver_proveedor")) && data && typeof data === "object"
         ? { ...(data as Record<string, unknown>), repartidores: [] }
         : data;
     return NextResponse.json(salida, { headers: { "Cache-Control": "no-store, max-age=0" } });
