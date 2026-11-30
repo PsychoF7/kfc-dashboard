@@ -27,6 +27,7 @@ const PAGINAS_CONSULTA = ["/dashboard", "/devoluciones", "/tiempos", "/flotilla"
 // Rutas de datos que "consulta" puede LEER (solo GET).
 const APIS_CONSULTA_GET = [
   "/api/kpis",
+  "/api/reporte/excel",
   "/api/filters",
   "/api/devoluciones/filtros",
   "/api/devoluciones/panorama",
