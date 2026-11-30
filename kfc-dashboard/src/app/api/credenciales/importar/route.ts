@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { withRetryResult } from "@/lib/supabase/retry";
-import { sesionActual } from "@/lib/auth-server";
+import { sesionActual, puede } from "@/lib/auth-server";
 import { limpiarCredencial } from "@/lib/credenciales";
 
 export const runtime = "nodejs";
@@ -14,7 +14,7 @@ const LOTE = 200;
 export async function POST(req: Request) {
   try {
     const sesion = await sesionActual();
-    if (!sesion || sesion.rol === "consulta") return NextResponse.json({ error: "Sin permiso." }, { status: 403 });
+    if (!sesion || !(await puede("editar:credenciales"))) return NextResponse.json({ error: "Sin permiso." }, { status: 403 });
     const body = (await req.json()) as { credenciales?: Record<string, unknown>[] };
     const crudas = Array.isArray(body.credenciales) ? body.credenciales : [];
     if (crudas.length === 0) return NextResponse.json({ error: "El archivo no trae credenciales." }, { status: 400 });
