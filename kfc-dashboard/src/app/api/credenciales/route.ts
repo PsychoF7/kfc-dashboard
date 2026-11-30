@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { withRetryResult } from "@/lib/supabase/retry";
-import { sesionActual } from "@/lib/auth-server";
+import { sesionActual, puede, permisosDe } from "@/lib/auth-server";
 import { COLUMNAS_PUBLICAS, type Movimiento } from "@/lib/altas-bajas";
 import { alcanceDe, tiendaEnAlcance } from "@/lib/alcance";
 import { COLUMNAS_CRED, agruparCredenciales, coincide, limpiarCredencial, type Credencial } from "@/lib/credenciales";
@@ -20,7 +20,8 @@ export async function GET(req: Request) {
   const sesion = await sesionActual();
   if (!sesion) return NextResponse.json({ error: "Sin sesión." }, { status: 401 });
   const q = (new URL(req.url).searchParams.get("q") ?? "").trim();
-  const esConsulta = sesion.rol === "consulta";
+  const permisos = await permisosDe(sesion);
+  const esConsulta = !(permisos.includes("credenciales:listado") || permisos.includes("editar:credenciales"));
   if (esConsulta && q.length < 2) return NextResponse.json({ grupos: [], total: 0, requiereBusqueda: true }, { headers: NO_CACHE });
 
   const supabase = getSupabaseAdmin();
@@ -51,7 +52,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const sesion = await sesionActual();
-    if (!sesion || sesion.rol === "consulta") return NextResponse.json({ error: "Sin permiso." }, { status: 403 });
+    if (!sesion || !(await puede("editar:credenciales"))) return NextResponse.json({ error: "Sin permiso." }, { status: 403 });
     const { fila, error: invalido } = limpiarCredencial((await req.json()) as Record<string, unknown>, false);
     if (invalido || !fila) return NextResponse.json({ error: invalido }, { status: 400 });
     const { data, error } = await withRetryResult(() =>
