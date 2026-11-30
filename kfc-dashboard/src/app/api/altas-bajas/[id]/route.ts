@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { withRetryResult } from "@/lib/supabase/retry";
-import { sesionActual } from "@/lib/auth-server";
+import { sesionActual, puede } from "@/lib/auth-server";
 import { COLUMNAS_COMPLETAS } from "@/lib/altas-bajas";
 import { limpiarMovimiento } from "@/lib/altas-bajas-validar";
 
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 async function soloEquipo() {
   const sesion = await sesionActual();
-  return sesion?.rol === "consulta" ? NextResponse.json({ error: "Sin permiso." }, { status: 403 }) : null;
+  return !sesion || !(await puede("editar:altas-bajas")) ? NextResponse.json({ error: "Sin permiso." }, { status: 403 }) : null;
 }
 
 /** Edita un movimiento (solo los campos que vengan). */
