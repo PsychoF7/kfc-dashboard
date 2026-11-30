@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { withRetryResult } from "@/lib/supabase/retry";
-import { sesionActual } from "@/lib/auth-server";
+import { sesionActual, puede } from "@/lib/auth-server";
 import { COLUMNAS_CRED, limpiarCredencial } from "@/lib/credenciales";
 
 export const runtime = "nodejs";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 async function soloEquipo() {
   const sesion = await sesionActual();
-  return !sesion || sesion.rol === "consulta" ? NextResponse.json({ error: "Sin permiso." }, { status: 403 }) : null;
+  return !sesion || !(await puede("editar:credenciales")) ? NextResponse.json({ error: "Sin permiso." }, { status: 403 }) : null;
 }
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
