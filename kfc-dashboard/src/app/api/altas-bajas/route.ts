@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { withRetryResult } from "@/lib/supabase/retry";
-import { sesionActual } from "@/lib/auth-server";
+import { sesionActual, puede } from "@/lib/auth-server";
 import { COLUMNAS_COMPLETAS, COLUMNAS_PUBLICAS } from "@/lib/altas-bajas";
 import { limpiarMovimiento } from "@/lib/altas-bajas-validar";
 import { alcanceDe, tiendaEnAlcance } from "@/lib/alcance";
@@ -14,7 +14,7 @@ const NO_CACHE = { "Cache-Control": "no-store, max-age=0" };
 /** Todos los movimientos. KFC (consulta) no recibe los pasos internos ni las notas. */
 export async function GET() {
   const sesion = await sesionActual();
-  const columnas = sesion?.rol === "consulta" ? COLUMNAS_PUBLICAS : COLUMNAS_COMPLETAS;
+  const columnas = (await puede("editar:altas-bajas")) ? COLUMNAS_COMPLETAS : COLUMNAS_PUBLICAS;
   const { data, error } = await withRetryResult(() =>
     getSupabaseAdmin().from("altas_bajas").select(columnas).order("fecha_solicitud", { ascending: false, nullsFirst: false }).order("id", { ascending: false })
   );
@@ -33,7 +33,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const sesion = await sesionActual();
-    if (sesion?.rol === "consulta") return NextResponse.json({ error: "Sin permiso." }, { status: 403 });
+    if (!sesion || !(await puede("editar:altas-bajas"))) return NextResponse.json({ error: "Sin permiso." }, { status: 403 });
     const b = (await req.json()) as Record<string, unknown>;
     const { fila, error: invalido } = limpiarMovimiento(b, false);
     if (invalido || !fila) return NextResponse.json({ error: invalido }, { status: 400 });
