@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { withRetryResult } from "@/lib/supabase/retry";
-import { sesionActual } from "@/lib/auth-server";
+import { sesionActual, puede } from "@/lib/auth-server";
 import { limpiarMovimiento } from "@/lib/altas-bajas-validar";
 
 export const runtime = "nodejs";
@@ -14,7 +14,7 @@ const LOTE = 300;
 export async function POST(req: Request) {
   try {
     const sesion = await sesionActual();
-    if (sesion?.rol === "consulta") return NextResponse.json({ error: "Sin permiso." }, { status: 403 });
+    if (!sesion || !(await puede("editar:altas-bajas"))) return NextResponse.json({ error: "Sin permiso." }, { status: 403 });
     const body = (await req.json()) as { movimientos?: Record<string, unknown>[] };
     const crudos = Array.isArray(body.movimientos) ? body.movimientos : [];
     if (crudos.length === 0) return NextResponse.json({ error: "El archivo no trae movimientos." }, { status: 400 });
