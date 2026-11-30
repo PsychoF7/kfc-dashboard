@@ -36,6 +36,7 @@ export default function DashboardPage() {
   const [kpis, setKpis] = useState<KpiSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [descargando, setDescargando] = useState(false);
 
   useEffect(() => {
     fetch("/api/filters", { cache: "no-store" })
@@ -73,6 +74,30 @@ export default function DashboardPage() {
       .finally(() => setLoading(false));
   }, [queryString]);
 
+  async function descargarReporte() {
+    setDescargando(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/reporte/excel?${queryString}`, { cache: "no-store" });
+      if (!res.ok) {
+        const d = await res.json().catch(() => null);
+        throw new Error(d?.error ?? "No se pudo generar el reporte.");
+      }
+      const blob = await res.blob();
+      const nombre = res.headers.get("Content-Disposition")?.match(/filename="(.+)"/)?.[1] ?? "Resumen_KFC.xlsx";
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nombre;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo generar el reporte.");
+    } finally {
+      setDescargando(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-7xl px-6 py-8">
       <div className="mb-6 flex items-center justify-between">
@@ -80,6 +105,13 @@ export default function DashboardPage() {
           <h1 className="text-xl font-semibold text-ink-900">Panel principal</h1>
           <p className="mt-1 text-sm text-ink-500">{periodoMostrado(filters.date_from, filters.date_to)}</p>
         </div>
+        <button
+          onClick={descargarReporte}
+          disabled={descargando || loading}
+          className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {descargando ? "Generando reporte…" : "Descargar reporte Excel"}
+        </button>
       </div>
 
       <FiltersBar
