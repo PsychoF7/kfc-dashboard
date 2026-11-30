@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { sesionActual } from "@/lib/auth-server";
+import { sesionActual, puede } from "@/lib/auth-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ export async function GET() {
   if (!s) return NextResponse.json({ error: "Tu sesión terminó." }, { status: 401 });
   const admin = getSupabaseAdmin();
   let q = admin.from("avisos").select("id, titulo, mensaje, nivel, activo, creado_en, actualizado_en").order("creado_en", { ascending: false });
-  if (s.rol !== "admin") q = q.eq("activo", true);
+  if (!(await puede("avisos:gestionar"))) q = q.eq("activo", true);
   const { data, error } = await q;
   if (error) return NextResponse.json({ error: "No se pudieron cargar los avisos." }, { status: 500 });
   const datos_hasta = await fechaDatos();
@@ -33,7 +33,7 @@ export async function GET() {
 /** Solo el administrador crea avisos. */
 export async function POST(req: Request) {
   const s = await sesionActual();
-  if (!s || s.rol !== "admin") return NextResponse.json({ error: "No tienes permiso para esta acción." }, { status: 403 });
+  if (!s || !(await puede("avisos:gestionar"))) return NextResponse.json({ error: "No tienes permiso para esta acción." }, { status: 403 });
   const body = await req.json().catch(() => null);
   const titulo = String(body?.titulo ?? "").trim().slice(0, 120);
   const mensaje = String(body?.mensaje ?? "").trim().slice(0, 1500);
