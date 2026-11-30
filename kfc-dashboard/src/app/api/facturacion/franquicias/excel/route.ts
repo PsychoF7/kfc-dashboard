@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { leerMes } from "@/lib/facturacion-server";
 import { adjunto, comprimir, facturaFranquicia, todasLasFacturas } from "@/lib/facturas-franquicias";
 import { nombreMes } from "@/lib/facturacion";
-import { sesionActual } from "@/lib/auth-server";
+import { sesionActual, puede } from "@/lib/auth-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 export async function GET(req: Request) {
   try {
     const sesion = await sesionActual();
-    if (sesion?.rol === "consulta") return NextResponse.json({ error: "Sin permiso." }, { status: 403 });
+    if (!sesion || !(await puede("excel:facturacion"))) return NextResponse.json({ error: "Sin permiso." }, { status: 403 });
     const p = new URL(req.url).searchParams;
     const mes = leerMes(p.get("mes"));
     if (!mes) return NextResponse.json({ error: "Falta el mes." }, { status: 400 });
