@@ -110,7 +110,7 @@ const valsVenta = (r: Fila, etiqueta: string): [ExcelJS.CellValue, Fmt][] => [
   [N(r.venta), "mxn"],
   [div(N(r.venta), N(r.completadas)), "mxn"],
 ];
-const COLS_TIEMPO = ["Asignación (min)", "Llegada a tienda (min)", "Espera en tienda (min)", "Entrega (min)", "Total (min)"];
+const COLS_TIEMPO = ["Asignación promedio (min)", "Llegada a tienda promedio (min)", "Espera en tienda promedio (min)", "Entrega promedio (min)", "Tiempo total promedio (min)"];
 const valsTiempo = (r: Fila): [ExcelJS.CellValue, Fmt][] => [
   [r.t_asig == null ? null : N(r.t_asig), "min"],
   [r.t_lleg == null ? null : N(r.t_lleg), "min"],
@@ -173,16 +173,16 @@ export async function construirReporteResumen(d: Reporte, nombreTiendas: string)
   kp.forEach(([n, v, f], i) => fila(r, 8 + i, [[n, "txt"], [v, f]], i));
   let pos = 8 + kp.length + 1;
 
-  titulo(r, pos, "Tiempos promedio", 8, C.morado, 12);
-  encabezado(r, pos + 1, ["Etapa", "Minutos"]);
+  titulo(r, pos, "Tiempos promedio por orden", 8, C.morado, 12);
+  encabezado(r, pos + 1, ["Etapa", "Minutos (promedio)"]);
   const tp: [string, number | null | undefined][] = [
     ["Asignación de repartidor", t.t_asig],
     ["Llegada a tienda", t.t_lleg],
     ["Espera en tienda", t.t_esp],
     ["Entrega al cliente", t.t_ent],
-    ["Total", t.t_tot],
+    ["Tiempo total", t.t_tot],
   ];
-  tp.forEach(([n, v], i) => fila(r, pos + 2 + i, [[n, "txt"], [v == null ? null : N(v), "min"]], i, n === "Total"));
+  tp.forEach(([n, v], i) => fila(r, pos + 2 + i, [[n, "txt"], [v == null ? null : N(v), "min"]], i, n === "Tiempo total"));
   pos += 2 + tp.length + 1;
 
   const cu = d.cumplimiento;
@@ -202,7 +202,7 @@ export async function construirReporteResumen(d: Reporte, nombreTiendas: string)
     const nota = ti === conVol ? ` (mínimo ${piso} órdenes)` : "";
     const bloque = (tit: string, lista: Fila[], color: string) => {
       titulo(r, pos, tit, 8, color, 12);
-      encabezado(r, pos + 1, ["Tienda", "Órdenes", "Completadas", "Tasa de éxito", "Venta completada", "Tiempo total (min)"]);
+      encabezado(r, pos + 1, ["Tienda", "Órdenes", "Completadas", "Tasa de éxito", "Venta completada", "Tiempo total promedio (min)"]);
       lista.forEach((x, i) =>
         fila(r, pos + 2 + i, [[String(x.k), "txt"], [N(x.ordenes), "int"], [N(x.completadas), "int"], [div(N(x.completadas), N(x.ordenes)), "pct"], [N(x.venta), "mxn"], [x.t_tot == null ? null : N(x.t_tot), "min"]], i),
       );
@@ -267,26 +267,32 @@ export async function construirReporteResumen(d: Reporte, nombreTiendas: string)
   }
 
   // ---------------- Tiempos
-  const ts = hoja(wb, "Tiempos", [22, 15, 15, 15, 15, 15]);
-  titulo(ts, 2, `TIEMPOS — ${periodo}`, 6, C.oscuro, 14);
+  const ts = hoja(wb, "Tiempos", [22, 11, 15, 15, 15, 15, 15]);
+  titulo(ts, 2, `TIEMPOS PROMEDIO — ${periodo}`, 7, C.oscuro, 14);
+  ts.mergeCells("B3:H3");
+  const nt = ts.getCell("B3");
+  nt.value = "Los promedios incluyen órdenes planeadas (pedidas con anticipación), que pueden elevar el tiempo de asignación, sobre todo en las primeras horas del día.";
+  nt.font = { name: FONT, size: 9, italic: true, color: { argb: C.sutil } };
+  nt.alignment = { vertical: "middle", wrapText: true };
+  ts.getRow(3).height = 26;
   const bloqueT = (inicio: number, tit: string, prim: string, filas: Fila[], et: (x: Fila) => string) => {
-    titulo(ts, inicio, tit, 6, C.oscuro, 12);
-    encabezado(ts, inicio + 1, [prim, ...COLS_TIEMPO]);
-    filas.forEach((x, i) => fila(ts, inicio + 2 + i, [[et(x), "txt"], ...valsTiempo(x)], i));
+    titulo(ts, inicio, tit, 7, C.oscuro, 12);
+    encabezado(ts, inicio + 1, [prim, "Órdenes", ...COLS_TIEMPO]);
+    filas.forEach((x, i) => fila(ts, inicio + 2 + i, [[et(x), "txt"], [N(x.ordenes), "int"], ...valsTiempo(x)], i));
     const ult = inicio + 1 + filas.length;
-    if (filas.length) escala(ts, `G${inicio + 2}:G${ult}`, true);
+    if (filas.length) escala(ts, `H${inicio + 2}:H${ult}`, true);
     return ult + 2;
   };
-  let w = bloqueT(4, "Por semana", "Semana", d.semanas, (x) => dm(String(x.k)));
+  let w = bloqueT(5, "Por semana", "Semana", d.semanas, (x) => dm(String(x.k)));
   w = bloqueT(w, "Por día de la semana", "Día", d.dias, (x) => DIAS[Number(x.k)]);
   w = bloqueT(w, "Por hora de creación", "Hora", d.horas, (x) => `${String(x.k).padStart(2, "0")}:00`);
-  titulo(ts, w, "Cumplimiento del tiempo total", 6, C.oscuro, 12);
+  titulo(ts, w, "Cumplimiento del tiempo total", 7, C.oscuro, 12);
   encabezado(ts, w + 1, ["Rango", "Órdenes", "Porcentaje"]);
   cp.forEach(([n, val], i) => fila(ts, w + 2 + i, [[n, "txt"], [N(val), "int"], [div(N(val), N(cu.con_dato)), "pct"]], i));
   w += 2 + cp.length + 1;
   if (varias) {
-    titulo(ts, w, "Tiempo total por tienda", 6, C.oscuro, 12);
-    encabezado(ts, w + 1, ["Tienda", "Órdenes", "Tiempo total (min)"]);
+    titulo(ts, w, "Tiempo total promedio por tienda", 7, C.oscuro, 12);
+    encabezado(ts, w + 1, ["Tienda", "Órdenes", "Tiempo total promedio (min)"]);
     [...d.tiendas].filter((x) => x.t_tot != null).sort((a, b) => N(a.t_tot) - N(b.t_tot)).forEach((x, i) =>
       fila(ts, w + 2 + i, [[String(x.k), "txt"], [N(x.ordenes), "int"], [N(x.t_tot), "min"]], i),
     );
@@ -298,7 +304,7 @@ export async function construirReporteResumen(d: Reporte, nombreTiendas: string)
     const tt = hoja(wb, "Por tienda", [40, 12, 13, 12, 12, 13, 18, 16, 16]);
     titulo(tt, 2, `DETALLE POR TIENDA — ${periodo}`, 9, C.oscuro, 14);
     const lista = [...d.tiendas].sort((a, b) => N(b.venta) - N(a.venta));
-    encabezado(tt, 4, ["Tienda", ...COLS_VENTA, "Tiempo total (min)"]);
+    encabezado(tt, 4, ["Tienda", ...COLS_VENTA, "Tiempo total promedio (min)"]);
     lista.forEach((x, i) => fila(tt, 5 + i, [...valsVenta(x, String(x.k)), [x.t_tot == null ? null : N(x.t_tot), "min"]], i));
     fila(tt, 5 + lista.length, [...valsVenta(t, "Total"), [t.t_tot == null ? null : N(t.t_tot), "min"]], 0, true);
     tt.views = [{ showGridLines: false, state: "frozen", ySplit: 4 }];
