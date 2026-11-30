@@ -1,3 +1,4 @@
+import { puede } from "@/lib/auth-server";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { withRetryResult } from "@/lib/supabase/retry";
@@ -16,7 +17,8 @@ export async function GET() {
       if (error) throw new Error(error.message);
       return data;
     });
-    return NextResponse.json(data, { headers: { "Cache-Control": "no-store, max-age=0" } });
+    const salida = !(await puede("ver_proveedor")) && data && typeof data === "object" ? { ...(data as Record<string, unknown>), repartidores: [] } : data;
+    return NextResponse.json(salida, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (err) {
     console.error("Error en /api/devoluciones/filtros:", err);
     return NextResponse.json({ error: err instanceof Error ? err.message : "Error desconocido" }, { status: 500 });
