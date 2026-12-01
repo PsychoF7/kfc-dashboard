@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import KpiCard from "@/components/KpiCard";
-import { useEsConsulta } from "@/components/Sesion";
+import { usePermiso } from "@/components/Sesion";
 import { movimientosDeLibro } from "@/lib/altas-bajas-excel";
 import {
   ACTIVAS,
@@ -414,7 +414,7 @@ function Grupo({
 }
 
 export default function AltasBajas() {
-  const esConsulta = useEsConsulta();
+  const esConsulta = !usePermiso("editar:altas-bajas");
   const [movs, setMovs] = useState<Movimiento[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
