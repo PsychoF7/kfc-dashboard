@@ -16,7 +16,7 @@ import {
 } from "@/lib/devoluciones";
 import DetalleDia, { DetalleDiaVacio, buscarPrevio, type FilaDia } from "@/components/DetalleDia";
 import Incidencias from "./Incidencias";
-import { useEsConsulta } from "@/components/Sesion";
+import { usePermiso } from "@/components/Sesion";
 import { colorPct, type MetricaMapa, type TiendaMapa } from "./MapaDevoluciones";
 
 // Leaflet solo corre en el navegador
@@ -276,8 +276,8 @@ function Barra({ valor, max, color = "bg-brand-500" }: { valor: number; max: num
 // Panorama
 // ---------------------------------------------------------------------
 export default function Panorama() {
-  // KFC (consulta) no ve el desglose por repartidor
-  const ocultarRepartidor = useEsConsulta();
+  // Sin permiso de proveedor no se ve el desglose por repartidor
+  const ocultarRepartidor = !usePermiso("ver_proveedor");
   const [opciones, setOpciones] = useState<FilterOptions | null>(null);
   const [rango, setRango] = useState<RangoData | null>(null);
   // Mismos filtros que el panel principal; sin fechas = toda la data
