@@ -2,7 +2,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { withRetryResult } from "@/lib/supabase/retry";
 import { conCache } from "@/lib/cache";
 import type { TiemposPanorama, ZonaRoja } from "@/lib/tiempos";
-import { sesionActual } from "@/lib/auth-server";
+import { sesionActual, puede } from "@/lib/auth-server";
 import { acotar, alcanceDe, avisoEnAlcance } from "@/lib/alcance";
 
 function param(sp: URLSearchParams, key: string): string | null {
@@ -29,7 +29,7 @@ export async function obtenerTiempos(req: Request) {
     p_restaurant: acotar(arrayParam(sp, "restaurant"), alcance?.nombres ?? null),
     p_zona: arrayParam(sp, "zona"),
     p_estatus: arrayParam(sp, "estatus"),
-    p_repartido_por: arrayParam(sp, "repartido_por"),
+    p_repartido_por: (await puede("ver_proveedor")) ? arrayParam(sp, "repartido_por") : null,
     p_orden_planeada: orden_planeada === null ? null : orden_planeada === "true",
     p_price_min: param(sp, "price_min"),
     p_price_max: param(sp, "price_max"),
