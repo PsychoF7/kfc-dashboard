@@ -50,8 +50,9 @@ export default function Sidebar() {
   const sesion = useSesion();
   const { pendientes, datosHasta, abrirPanel } = useAvisos();
   const rol = sesion?.rol ?? "consulta";
-  const visibles = AVAILABLE.filter((i) => paginaPermitida(rol, i.href));
-  const proximos = ROADMAP.filter((i) => paginaPermitida(rol, i.href));
+  const permisos = sesion?.permisos ?? [];
+  const visibles = AVAILABLE.filter((i) => paginaPermitida(rol, permisos, i.href));
+  const proximos = ROADMAP.filter((i) => paginaPermitida(rol, permisos, i.href));
   const [saliendo, setSaliendo] = useState(false);
   const [contraido, setContraido] = useState(false);
   const [oscuro, setOscuro] = useState(false);
