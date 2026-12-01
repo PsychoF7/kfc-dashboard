@@ -6,6 +6,7 @@ import KpiCard from "@/components/KpiCard";
 import DetalleDiaBase, { DetalleDiaVacio, buscarPrevio, isoMasDias, type FilaDia } from "@/components/DetalleDia";
 import { getWeekRange } from "@/lib/week";
 import MultiSelectFilter from "@/components/MultiSelectFilter";
+import { usePermiso } from "@/components/Sesion";
 import {
   ETAPAS_CANCELACION,
   MOTIVOS_CANCELACION,
@@ -246,6 +247,7 @@ function MetaMes() {
 // Rappi Turbo
 // ---------------------------------------------------------------------
 function Turbo() {
+  const puedeExcel = usePermiso("excel:rappi");
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [data, setData] = useState<(RappiTurbo & { total_datos: number }) | null>(null);
@@ -322,15 +324,17 @@ function Turbo() {
             sin Turbo en las mismas fechas para saber si la mejora es por Turbo.
           </p>
         </div>
-        <a
-          href={`/api/rappi/turbo/excel?${query}`}
-          className={clsx(
-            "rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600",
-            (!data || loading || !data.total_datos) && "pointer-events-none opacity-40"
-          )}
-        >
-          Descargar Excel Turbo
-        </a>
+        {puedeExcel && (
+          <a
+            href={`/api/rappi/turbo/excel?${query}`}
+            className={clsx(
+              "rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600",
+              (!data || loading || !data.total_datos) && "pointer-events-none opacity-40"
+            )}
+          >
+            Descargar Excel Turbo
+          </a>
+        )}
       </div>
 
       <div className="mt-4 flex flex-wrap items-end gap-3">
