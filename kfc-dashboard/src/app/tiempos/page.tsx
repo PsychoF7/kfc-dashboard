@@ -1,6 +1,6 @@
 "use client";
 
-import { useEsConsulta } from "@/components/Sesion";
+import { usePermiso } from "@/components/Sesion";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import clsx from "clsx";
@@ -297,7 +297,7 @@ function ZonasRojas({
   opciones: FilterOptions | null;
   onCambio: () => void;
 }) {
-  const lectura = useEsConsulta();
+  const lectura = !usePermiso("editar:tiempos");
   const vacia = { alcance: "zona" as AlcanceZonaRoja, valores: [] as string[], horario: "", nota: "" };
   const [borrador, setBorrador] = useState<(typeof vacia & { id?: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -467,7 +467,7 @@ function ZonasRojas({
 // Página
 // ---------------------------------------------------------------------
 export default function TiemposPage() {
-  const soloConsulta = useEsConsulta();
+  const soloConsulta = !usePermiso("excel:tiempos");
   const [opciones, setOpciones] = useState<FilterOptions | null>(null);
   const [filtros, setFiltros] = useState<DashboardFilters>(EMPTY_FILTERS);
   const [data, setData] = useState<TiemposPanorama | null>(null);
