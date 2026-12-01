@@ -1,5 +1,6 @@
 "use client";
 
+import { usePermiso } from "@/components/Sesion";
 import { fechaCorta } from "@/components/Avisos";
 import { useEffect, useMemo, useState } from "react";
 import FiltersBar from "@/components/FiltersBar";
@@ -37,6 +38,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [descargando, setDescargando] = useState(false);
+  const puedeExcel = usePermiso("excel:dashboard");
 
   useEffect(() => {
     fetch("/api/filters", { cache: "no-store" })
@@ -105,13 +107,15 @@ export default function DashboardPage() {
           <h1 className="text-xl font-semibold text-ink-900">Panel principal</h1>
           <p className="mt-1 text-sm text-ink-500">{periodoMostrado(filters.date_from, filters.date_to)}</p>
         </div>
-        <button
-          onClick={descargarReporte}
-          disabled={descargando || loading}
-          className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {descargando ? "Generando reporte…" : "Descargar reporte Excel"}
-        </button>
+        {puedeExcel && (
+          <button
+            onClick={descargarReporte}
+            disabled={descargando || loading}
+            className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {descargando ? "Generando reporte…" : "Descargar reporte Excel"}
+          </button>
+        )}
       </div>
 
       <FiltersBar
