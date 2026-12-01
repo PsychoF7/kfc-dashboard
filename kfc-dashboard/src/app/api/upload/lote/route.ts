@@ -1,3 +1,4 @@
+import { puede } from "@/lib/auth-server";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { withRetry } from "@/lib/supabase/retry";
@@ -42,6 +43,9 @@ export async function POST(req: Request) {
   const supabase = getSupabaseAdmin();
   try {
     const body = (await req.json()) as Cuerpo;
+    if (!(await puede(`subir:${body.tipo}`))) {
+      return NextResponse.json({ error: "No tienes permiso para subir este tipo de archivo." }, { status: 403 });
+    }
     const config = TIPO_CONFIG[body.tipo];
     if (!config) {
       return NextResponse.json({ error: "Tipo de data inválido." }, { status: 400 });
