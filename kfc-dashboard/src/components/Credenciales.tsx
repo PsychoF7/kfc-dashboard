@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
-import { useSesion } from "@/components/Sesion";
+import { useSesion, usePermiso } from "@/components/Sesion";
 import { fechaCorta } from "@/lib/altas-bajas";
 import { credencialesDeLibro } from "@/lib/credenciales-excel";
 import { PRODUCTOS_CRED, type CredencialVista, type GrupoTienda } from "@/lib/credenciales";
@@ -222,7 +222,8 @@ const POR_PAGINA = 30;
 export default function Credenciales() {
   const sesion = useSesion();
   const rol = sesion?.rol;
-  const equipo = rol === "admin" || rol === "editor";
+  const editar = usePermiso("editar:credenciales");
+  const listado = usePermiso("credenciales:listado") || editar;
   const esAdmin = rol === "admin";
 
   const [vista, setVista] = useState<"tiendas" | "master">("tiendas");
@@ -241,7 +242,7 @@ export default function Credenciales() {
 
   useEffect(() => {
     if (!rol) return;
-    const consulta = rol === "consulta";
+    const consulta = !listado;
     const termino = q.trim();
     if (consulta && termino.length < 2) {
       setGrupos([]);
@@ -271,7 +272,7 @@ export default function Credenciales() {
       clearTimeout(t);
       ctl.abort();
     };
-  }, [q, rol, equipo, recargar]);
+  }, [q, rol, listado, recargar]);
 
   const filtrados = useMemo(
     () =>
@@ -329,7 +330,7 @@ export default function Credenciales() {
           placeholder="Buscar por número o nombre de la tienda"
           className="w-full rounded-lg border border-ink-200 bg-white px-4 py-3 text-base focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
         />
-        {equipo && (
+        {listado && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               {["", ...PRODUCTOS_CRED].map((p) => (
@@ -356,19 +357,19 @@ export default function Credenciales() {
       {error && <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
 
       <div className="mt-4 space-y-4">
-        {filtrados.slice(0, equipo ? visibles : filtrados.length).map((g) => (
-          <TarjetaTienda key={g.clave} g={g} equipo={equipo} onEditar={(c) => setForm({ inicial: desdeCred(c), id: c.id })} />
+        {filtrados.slice(0, listado ? visibles : filtrados.length).map((g) => (
+          <TarjetaTienda key={g.clave} g={g} equipo={editar} onEditar={(c) => setForm({ inicial: desdeCred(c), id: c.id })} />
         ))}
-        {equipo && filtrados.length > visibles && (
+        {listado && filtrados.length > visibles && (
           <button type="button" onClick={() => setVisibles((v) => v + POR_PAGINA)} className="w-full rounded-lg border border-ink-200 bg-white py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
             Mostrar más
           </button>
         )}
-        {!equipo && !cargando && q.trim().length >= 2 && grupos.length === 0 && !error && (
+        {!listado && !cargando && q.trim().length >= 2 && grupos.length === 0 && !error && (
           <p className="py-8 text-center text-sm text-ink-500">No encontré ninguna tienda con “{q.trim()}”.</p>
         )}
-        {!equipo && total > grupos.length && <p className="py-2 text-center text-sm text-ink-500">Hay {total} coincidencias; escribe más para acotar la búsqueda.</p>}
-        {equipo && !cargando && grupos.length === 0 && !error && <p className="py-8 text-center text-sm text-ink-500">Sin resultados.</p>}
+        {!listado && total > grupos.length && <p className="py-2 text-center text-sm text-ink-500">Hay {total} coincidencias; escribe más para acotar la búsqueda.</p>}
+        {listado && !cargando && grupos.length === 0 && !error && <p className="py-8 text-center text-sm text-ink-500">Sin resultados.</p>}
         {cargando && <p className="py-4 text-center text-sm text-ink-500">Buscando…</p>}
       </div>
     </>
@@ -378,7 +379,7 @@ export default function Credenciales() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold text-ink-900">Credenciales</h1>
-        {equipo && vista === "tiendas" && (
+        {editar && vista === "tiendas" && (
           <div className="flex flex-wrap items-center gap-2">
             <label className={clsx("cursor-pointer rounded-lg border border-ink-200 bg-white px-4 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50", importando && "pointer-events-none opacity-60")}>
               {importando ? "Importando…" : "Importar Excel"}
