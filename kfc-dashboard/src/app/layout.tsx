@@ -3,7 +3,7 @@ import { Inter, Gantari } from "next/font/google";
 import Sidebar from "@/components/Sidebar";
 import { SesionProvider } from "@/components/Sesion";
 import { AvisosProvider } from "@/components/Avisos";
-import { sesionActual } from "@/lib/auth-server";
+import { sesionActual, permisosDe } from "@/lib/auth-server";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const s = await sesionActual();
-  const sesion = s ? { email: s.email, nombre: s.nombre, rol: s.rol, alcance: s.alcance ?? null } : null;
+  const sesion = s ? { email: s.email, nombre: s.nombre, rol: s.rol, alcance: s.alcance ?? null, permisos: await permisosDe(s) } : null;
 
   return (
     <html lang="es" className={`${inter.variable} ${gantari.variable}`} suppressHydrationWarning>
