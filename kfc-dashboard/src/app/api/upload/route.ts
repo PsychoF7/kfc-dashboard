@@ -1,3 +1,4 @@
+import { puede } from "@/lib/auth-server";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { OPS_COLUMNS, TIEMPOS_COLUMNS, VENTAS_COLUMNS } from "@/lib/parse/columns";
@@ -57,6 +58,9 @@ export async function POST(req: Request) {
         { error: "Falta la ruta del archivo, el tipo o el nombre." },
         { status: 400 }
       );
+    }
+    if (!(await puede(`subir:${tipo}`))) {
+      return NextResponse.json({ error: "No tienes permiso para subir este tipo de archivo." }, { status: 403 });
     }
     if (!TIPO_CONFIG[tipo]) {
       return NextResponse.json(
