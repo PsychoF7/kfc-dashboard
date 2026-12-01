@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import KpiCard from "@/components/KpiCard";
+import { usePermiso } from "@/components/Sesion";
 import { ESTADOS, FilaFactura, NOMBRE_TIPO, mesAnterior, mesSiguiente, nombreMes, nombreMesAnio, partesMes } from "@/lib/facturacion";
 import type { FacturaRespuesta } from "@/lib/facturacion-server";
 import type { FilaFranquicia } from "@/lib/facturacion";
@@ -144,6 +145,7 @@ function Franquicias({ mes }: { mes: string }) {
   );
   const subtotal = visibles.reduce((s, f) => s + f.monto, 0);
   const total = visibles.reduce((s, f) => s + f.total, 0);
+  const puedeExcel = usePermiso("excel:facturacion");
   const base = `/api/facturacion/franquicias/excel?mes=${mes.slice(0, 7)}`;
   const boton = "rounded-lg border border-ink-200 px-3 py-1.5 text-xs font-semibold text-ink-700 hover:bg-ink-50";
   const botonMarca = "rounded-lg border border-brand-500 bg-brand-500 px-3 py-1.5 text-xs font-semibold !text-white hover:bg-brand-600";
@@ -227,7 +229,7 @@ function Franquicias({ mes }: { mes: string }) {
             />
             {razon && (
               <>
-                <a href={`${base}&razon=${encodeURIComponent(razon)}`} className={botonMarca}>
+                <a href={`${base}&razon=${encodeURIComponent(razon)}`} className={clsx(botonMarca, !puedeExcel && "hidden")}>
                   Descargar factura
                 </a>
                 <button
@@ -241,10 +243,10 @@ function Franquicias({ mes }: { mes: string }) {
             )}
             {!razon && filas.length > 0 && (
               <div className="ml-auto flex flex-wrap gap-2">
-                <a href={`${base}&zip=razon`} className={boton}>
+                <a href={`${base}&zip=razon`} className={clsx(boton, !puedeExcel && "hidden")}>
                   Descargar todas (ZIP por razón social)
                 </a>
-                <a href={`${base}&zip=tienda`} className={boton}>
+                <a href={`${base}&zip=tienda`} className={clsx(boton, !puedeExcel && "hidden")}>
                   Descargar todas (ZIP por tienda)
                 </a>
               </div>
@@ -276,7 +278,7 @@ function Franquicias({ mes }: { mes: string }) {
                     </td>
                     <td className="py-1.5 pr-4 text-right tabular-nums">{money(f.total)}</td>
                     <td className="whitespace-nowrap py-1.5 text-right">
-                      <a href={`${base}&codigo=${encodeURIComponent(f.codigo)}`} className={boton}>
+                      <a href={`${base}&codigo=${encodeURIComponent(f.codigo)}`} className={clsx(boton, !puedeExcel && "hidden")}>
                         Descargar
                       </a>
                       <button
@@ -370,6 +372,7 @@ function Franquicias({ mes }: { mes: string }) {
 }
 
 export default function FacturacionPage() {
+  const puedeExcelFact = usePermiso("excel:facturacion");
   const [mes, setMes] = useState<string | null>(null);
   const [data, setData] = useState<FacturaRespuesta | null>(null);
   const [loading, setLoading] = useState(true);
@@ -541,7 +544,7 @@ export default function FacturacionPage() {
               href={mes ? `/api/facturacion/excel?mes=${mes.slice(0, 7)}` : "#"}
               className={clsx(
                 "rounded-lg border border-ink-200 px-4 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50",
-                (!data || loading) && "pointer-events-none opacity-40"
+                ((!data || loading) && "pointer-events-none opacity-40") || (!puedeExcelFact && "hidden")
               )}
             >
               Descargar Excel
