@@ -7,12 +7,12 @@ const lista = (sp: URLSearchParams, k: string) => {
   return v.length ? v : null;
 };
 
-export function filtrosDe(req: Request, codigosPermitidos: string[] | null = null) {
+export function filtrosDe(req: Request, codigosPermitidos: string[] | null = null, verProveedor = true) {
   const sp = new URL(req.url).searchParams;
   return {
     p_desde: sp.get("desde") || null,
     p_hasta: sp.get("hasta") || null,
-    p_proveedor: lista(sp, "proveedor"),
+    p_proveedor: verProveedor ? lista(sp, "proveedor") : null,
     p_motivo: lista(sp, "motivo"),
     p_estatus: lista(sp, "estatus"),
     p_tiendas: acotar(lista(sp, "tienda"), codigosPermitidos),
