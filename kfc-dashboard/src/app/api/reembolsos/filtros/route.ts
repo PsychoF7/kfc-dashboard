@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { withRetryResult } from "@/lib/supabase/retry";
 import { conCache } from "@/lib/cache";
-import { sesionActual } from "@/lib/auth-server";
+import { sesionActual, puede } from "@/lib/auth-server";
 import { alcanceDe } from "@/lib/alcance";
 
 export const runtime = "nodejs";
@@ -25,6 +25,7 @@ export async function GET(req: Request) {
       const ok = new Set(alcance.codigos);
       salida = { ...d, tiendas: Array.isArray(d.tiendas) ? d.tiendas.filter((t) => ok.has(String((t as { clave?: unknown }).clave))) : d.tiendas };
     }
+    if (!(await puede("ver_proveedor")) && salida && typeof salida === "object") salida = { ...(salida as Record<string, unknown>), proveedores: [] };
     return NextResponse.json(salida, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (err) {
     console.error("Error en /api/reembolsos/filtros:", err);
