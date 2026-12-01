@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { DashboardFilters, FilterOptions } from "@/lib/types";
 import MultiSelectFilter from "./MultiSelectFilter";
 import PriceRangeInput from "./PriceRangeInput";
+import { usePermiso } from "./Sesion";
 
 interface FiltersBarProps {
   options: FilterOptions | null;
@@ -37,6 +38,7 @@ function CampoFecha({ label, value, onChange }: { label: string; value: string; 
 }
 
 export default function FiltersBar({ options, filters, onChange, onClear }: FiltersBarProps) {
+  const verProveedor = usePermiso("ver_proveedor");
   const set = <K extends keyof DashboardFilters>(key: K, value: DashboardFilters[K]) =>
     onChange({ ...filters, [key]: value });
 
@@ -80,12 +82,14 @@ export default function FiltersBar({ options, filters, onChange, onClear }: Filt
           selected={filters.estatus}
           onChange={(v) => set("estatus", v)}
         />
-        <MultiSelectFilter
-          label="Repartido por"
-          items={options?.repartidores ?? []}
-          selected={filters.repartido_por}
-          onChange={(v) => set("repartido_por", v)}
-        />
+        {verProveedor && (
+          <MultiSelectFilter
+            label="Repartido por"
+            items={options?.repartidores ?? []}
+            selected={filters.repartido_por}
+            onChange={(v) => set("repartido_por", v)}
+          />
+        )}
 
         <div className="flex flex-col gap-1">
           <label className="text-xs font-medium text-ink-500">Orden planeada</label>
