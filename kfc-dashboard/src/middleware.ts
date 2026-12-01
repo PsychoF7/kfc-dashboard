@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE, leerSesion } from "@/lib/sesion";
-import { apiPermitida, paginaPermitida, INICIO } from "@/lib/permisos";
+import { apiPermitida, paginaPermitida, permisosEfectivos, inicioPara, INICIO } from "@/lib/permisos";
+import { perfilVivo } from "@/lib/permisos-datos";
 import { estadoMantenimiento } from "@/lib/mantenimiento";
 
 // Guardia de toda la app: sin sesión válida no se entra, y cada rol solo llega
@@ -36,8 +37,27 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Perfil en vivo: si la persona ya no existe o está dada de baja, se acabó su sesión;
+  // si le cambiaron el rol o los permisos, aplica de inmediato.
+  let rol = sesion.rol;
+  let permisos = permisosEfectivos(rol, null);
+  const vivo = await perfilVivo(sesion.uid);
+  if (vivo.estado === "no_existe" || (vivo.estado === "ok" && !vivo.perfil.activo)) {
+    if (esApi) return NextResponse.json({ error: "Tu sesión terminó. Vuelve a iniciar sesión." }, { status: 401 });
+    const url = req.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "";
+    const res = NextResponse.redirect(url);
+    res.cookies.delete(COOKIE);
+    return res;
+  }
+  if (vivo.estado === "ok") {
+    rol = vivo.perfil.rol;
+    permisos = permisosEfectivos(rol, vivo.perfil.permisos);
+  }
+
   // Mantenimiento: todo se detiene para quien no sea administrador.
-  if (sesion.rol !== "admin") {
+  if (rol !== "admin") {
     const m = await estadoMantenimiento();
     if (m.activo) {
       if (esApi) {
@@ -49,15 +69,16 @@ export async function middleware(req: NextRequest) {
   }
 
   if (esApi) {
-    if (!apiPermitida(sesion.rol, pathname, req.method)) {
+    if (!apiPermitida(rol, permisos, pathname, req.method)) {
       return NextResponse.json({ error: "No tienes permiso para esta acción." }, { status: 403 });
     }
     return NextResponse.next();
   }
 
-  if (pathname === "/") return NextResponse.redirect(new URL(INICIO, req.url));
-  if (!paginaPermitida(sesion.rol, pathname)) {
-    return NextResponse.redirect(new URL(INICIO, req.url));
+  const inicio = inicioPara(rol, permisos);
+  if (pathname === "/") return NextResponse.redirect(new URL(inicio, req.url));
+  if (!paginaPermitida(rol, permisos, pathname)) {
+    return NextResponse.redirect(new URL(inicio, req.url));
   }
   return NextResponse.next();
 }
