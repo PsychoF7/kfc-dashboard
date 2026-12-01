@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePermiso } from "@/components/Sesion";
 import clsx from "clsx";
 import Papa from "papaparse";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -494,6 +495,11 @@ function ReembolsosCard() {
 }
 
 export default function UploadPage() {
+  const puedeOps = usePermiso("subir:ops");
+  const puedeVentas = usePermiso("subir:ventas");
+  const puedeTiempos = usePermiso("subir:tiempos");
+  const puedeRappi = usePermiso("subir:rappi");
+  const puedeReembolsos = usePermiso("subir:reembolsos");
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
       <h1 className="text-xl font-semibold text-ink-900">Cargar datos</h1>
@@ -503,27 +509,27 @@ export default function UploadPage() {
       </p>
 
       <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-        <UploadCard
+        {puedeOps && <UploadCard
           tipo="ops"
           title="Data de Operaciones"
           description="El reporte principal: todas las órdenes con estatus, tiempos, restaurante, etc."
-        />
-        <UploadCard
+        />}
+        {puedeVentas && <UploadCard
           tipo="ventas"
           title="Data de Ventas"
           description="Usada para el desglose de pagos y la facturación mensual."
-        />
-        <UploadCard
+        />}
+        {puedeTiempos && <UploadCard
           tipo="tiempos"
           title="Data de Tiempos"
           description="El CSV kfcDeliveryTimesFrom… — base de Devoluciones y cancelaciones."
-        />
-        <UploadCard
+        />}
+        {puedeRappi && <UploadCard
           tipo="rappi"
           title="Reporte de Rappi KFC"
           description="El cargo_order_report que descargas de la plataforma de Rappi (Rappi exclusivo de KFC)."
-        />
-        <ReembolsosCard />
+        />}
+        {puedeReembolsos && <ReembolsosCard />}
       </div>
     </div>
   );
