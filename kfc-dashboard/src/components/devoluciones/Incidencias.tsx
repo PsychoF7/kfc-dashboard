@@ -3,7 +3,7 @@
 import { useState } from "react";
 import clsx from "clsx";
 import MultiSelectFilter from "@/components/MultiSelectFilter";
-import { useEsConsulta } from "@/components/Sesion";
+import { usePermiso } from "@/components/Sesion";
 import type { FilterOptions } from "@/lib/types";
 import {
   ALCANCES_INCIDENCIA,
@@ -86,7 +86,7 @@ export default function Incidencias({
   onCambio: () => void;
   onClimaCambio: () => void;
 }) {
-  const lectura = useEsConsulta();
+  const lectura = !usePermiso("editar:devoluciones");
   const [verDescartados, setVerDescartados] = useState(false);
   const [verTodosDias, setVerTodosDias] = useState(false);
   const [climaAbierto, setClimaAbierto] = useState(false);
