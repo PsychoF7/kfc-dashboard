@@ -8,6 +8,7 @@ export interface DatosSesion {
   nombre: string;
   rol: Rol;
   alcance?: string | null;
+  permisos: string[];
 }
 
 const Ctx = createContext<DatosSesion | null>(null);
@@ -21,7 +22,7 @@ export function useSesion(): DatosSesion | null {
   return useContext(Ctx);
 }
 
-/** Cierra solo lo que el rol no debe ver. Si no hay sesión, no muestra nada. */
-export function useEsConsulta(): boolean {
-  return useContext(Ctx)?.rol === "consulta";
+/** ¿Esta persona tiene este permiso? Sin sesión, no. */
+export function usePermiso(clave: string): boolean {
+  return useContext(Ctx)?.permisos.includes(clave) ?? false;
 }
