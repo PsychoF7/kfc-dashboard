@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import clsx from "clsx";
-import { useSesion } from "@/components/Sesion";
+import { useSesion, usePermiso } from "@/components/Sesion";
 import { useAvisos, type Aviso } from "@/components/Avisos";
 
 const campo =
@@ -16,6 +16,7 @@ function fecha(iso: string) {
 export default function AvisosPage() {
   const sesion = useSesion();
   const esAdmin = sesion?.rol === "admin";
+  const gestiona = usePermiso("avisos:gestionar");
   const { recargar } = useAvisos();
   const [avisos, setAvisos] = useState<Aviso[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -167,7 +168,11 @@ export default function AvisosPage() {
               )}
             </div>
           </section>
+        </>
+      )}
 
+      {gestiona && (
+        <>
           <form onSubmit={publicar} className="mt-6 rounded-2xl border border-ink-100 bg-white p-6 shadow-card">
             <h2 className="text-sm font-semibold text-ink-900">Nuevo aviso</h2>
             <input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={120} placeholder="Título" required className={`${campo} mt-4`} />
@@ -216,7 +221,7 @@ export default function AvisosPage() {
                     <p className="text-sm font-semibold text-ink-900">{a.titulo}</p>
                     <div className="flex flex-shrink-0 items-center gap-2">
                       {a.nivel === "importante" && <span className="rounded-full bg-warning-bg px-2 py-0.5 text-xs font-medium text-warning">Importante</span>}
-                      {esAdmin && (
+                      {gestiona && (
                         <span className={clsx("rounded-full px-2 py-0.5 text-xs font-medium", a.activo ? "bg-success-bg text-success" : "bg-ink-100 text-ink-500")}>
                           {a.activo ? "Activo" : "Inactivo"}
                         </span>
@@ -225,7 +230,7 @@ export default function AvisosPage() {
                   </div>
                   <p className="mt-2 whitespace-pre-line text-sm text-ink-700">{a.mensaje}</p>
                   <p className="mt-3 text-xs text-ink-500">{fecha(a.creado_en)}</p>
-                  {esAdmin && (
+                  {gestiona && (
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button
                         type="button"
