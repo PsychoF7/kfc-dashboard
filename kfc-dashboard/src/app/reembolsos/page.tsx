@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import KpiCard from "@/components/KpiCard";
 import MultiSelectFilter from "@/components/MultiSelectFilter";
+import { usePermiso } from "@/components/Sesion";
 
 // ---------------------------------------------------------------------
 // Tipos
@@ -232,6 +233,7 @@ function colorDias(d: number) {
 // Página
 // ---------------------------------------------------------------------
 export default function ReembolsosPage() {
+  const verProveedor = usePermiso("ver_proveedor");
   const [opciones, setOpciones] = useState<Opciones | null>(null);
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
@@ -426,7 +428,7 @@ export default function ReembolsosPage() {
                   <tr className="border-b border-ink-100 text-left text-xs text-ink-500">
                     <th className="px-4 py-3 font-medium">Fecha</th>
                     <th className="px-4 py-3 font-medium">Sucursal</th>
-                    <th className="px-4 py-3 font-medium">Proveedor</th>
+                    {verProveedor && <th className="px-4 py-3 font-medium">Proveedor</th>}
                     <th className="px-4 py-3 text-right font-medium">Monto</th>
                     <th className="px-4 py-3 font-medium">Folio</th>
                     <th className="px-4 py-3 font-medium">Estatus</th>
@@ -439,7 +441,7 @@ export default function ReembolsosPage() {
                     <tr key={f.clave} className="border-b border-ink-100 last:border-0">
                       <td className="whitespace-nowrap px-4 py-2 text-ink-700">{fechaCorta(f.fecha_venta)}</td>
                       <td className="px-4 py-2 text-ink-900">{f.restaurante}</td>
-                      <td className="whitespace-nowrap px-4 py-2 text-ink-700">{f.proveedor ?? "—"}</td>
+                      {verProveedor && <td className="whitespace-nowrap px-4 py-2 text-ink-700">{f.proveedor ?? "—"}</td>}
                       <td className="whitespace-nowrap px-4 py-2 text-right font-semibold tabular-nums">{money(f.monto)}</td>
                       <td className="whitespace-nowrap px-4 py-2 font-mono text-xs text-ink-700">{f.folio ?? "—"}</td>
                       <td className="px-4 py-2">
@@ -493,7 +495,7 @@ export default function ReembolsosPage() {
             </label>
             <input id="r-hasta" type="date" className={campo} value={hasta} min={opciones?.fecha_min ?? undefined} max={opciones?.fecha_max ?? undefined} onChange={(e) => setHasta(e.target.value)} />
           </div>
-          <MultiSelectFilter label="Proveedor" items={opciones?.proveedores ?? []} selected={proveedores} onChange={setProveedores} />
+          {verProveedor && <MultiSelectFilter label="Proveedor" items={opciones?.proveedores ?? []} selected={proveedores} onChange={setProveedores} />}
           <MultiSelectFilter label="Motivo" items={opciones?.motivos ?? []} selected={motivos} onChange={setMotivos} />
           <MultiSelectFilter label="Estatus" items={opciones?.estatus ?? []} selected={estatus} onChange={setEstatus} />
           <MultiSelectFilter label="Sucursal" items={nombresTiendas} selected={tiendasSel} onChange={setTiendasSel} />
@@ -539,9 +541,13 @@ export default function ReembolsosPage() {
       {/* Proveedor y motivo */}
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card>
-          <h2 className="text-sm font-semibold text-ink-900">Por proveedor</h2>
-          <div className="mt-4">{data ? <Barras datos={data.por_proveedor} /> : <Esqueleto alto="h-40" />}</div>
-          <h2 className="mt-8 text-sm font-semibold text-ink-900">Por estatus</h2>
+          {verProveedor && (
+            <>
+              <h2 className="text-sm font-semibold text-ink-900">Por proveedor</h2>
+              <div className="mt-4">{data ? <Barras datos={data.por_proveedor} /> : <Esqueleto alto="h-40" />}</div>
+            </>
+          )}
+          <h2 className={clsx("text-sm font-semibold text-ink-900", verProveedor && "mt-8")}>Por estatus</h2>
           <div className="mt-4">{data ? <Barras datos={data.por_estatus} color="#5A6BE0" /> : <Esqueleto alto="h-24" />}</div>
         </Card>
         <Card>
