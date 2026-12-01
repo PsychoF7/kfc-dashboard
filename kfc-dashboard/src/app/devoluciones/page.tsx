@@ -1,6 +1,6 @@
 "use client";
 
-import { useEsConsulta } from "@/components/Sesion";
+import { usePermiso } from "@/components/Sesion";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import { getWeekRange } from "@/lib/week";
@@ -330,6 +330,7 @@ function DevolucionesCompleta() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
 
+  const puedeExcel = usePermiso("excel:devoluciones");
   async function descargarExcel() {
     setDescargando(true);
     setError(null);
@@ -399,13 +400,15 @@ function DevolucionesCompleta() {
             />
             {week && <p className="mt-2 text-sm text-ink-700">{week.fullLabel}</p>}
           </div>
-          <button
-            onClick={descargarExcel}
-            disabled={!hayData || descargando || loading}
-            className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {descargando ? "Generando Excel…" : "Descargar reporte Excel"}
-          </button>
+          {puedeExcel && (
+            <button
+              onClick={descargarExcel}
+              disabled={!hayData || descargando || loading}
+              className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {descargando ? "Generando Excel…" : "Descargar reporte Excel"}
+            </button>
+          )}
         </div>
       </Card>
 
@@ -864,10 +867,10 @@ function DevolucionesCompleta() {
   );
 }
 
-/** KFC (consulta) ve solo el panorama; el reporte semanal es para el equipo. */
+/** Sin permiso de reporte semanal, solo se ve el panorama. */
 export default function DevolucionesPage() {
-  const esConsulta = useEsConsulta();
-  if (!esConsulta) return <DevolucionesCompleta />;
+  const verReporte = usePermiso("devoluciones:reporte");
+  if (verReporte) return <DevolucionesCompleta />;
   return (
     <div className="mx-auto max-w-7xl px-6 py-8">
       <h1 className="text-xl font-semibold text-ink-900">Devoluciones y cancelaciones</h1>
