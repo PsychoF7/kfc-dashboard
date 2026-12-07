@@ -12,6 +12,17 @@ interface DiaComparativa {
   integraciones?: number;
 }
 
+interface FilaIntegracion {
+  canal: string;
+  dia: string;
+  n_ordenes: number;
+  venta: number;
+  n_efectivo: number;
+  n_tarjeta: number;
+  monto_efectivo: number;
+  monto_tarjeta: number;
+}
+
 interface FilaDesglose {
   categoria: "general" | "delivery" | "flotilla" | "franquicia";
   monto_efectivo: number;
@@ -77,6 +88,20 @@ const money = (n: number | null | undefined) =>
   n == null ? "—" : `$${n.toLocaleString("es-MX", { minimumFractionDigits: 2 })}`;
 const int = (n: number | null | undefined) => (n == null ? "—" : n.toLocaleString("es-MX"));
 
+const CANALES_INTEGRACION: Record<string, string> = {
+  RAPPI: "Rappi",
+  DIDI_FOOD: "Didi Food",
+  UBER_EATS: "Uber Eats",
+  UBEREATS: "Uber Eats",
+};
+const canalLabel = (c: string) =>
+  CANALES_INTEGRACION[c] ??
+  c
+    .toLowerCase()
+    .split("_")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+
 const diaLabel = (iso: string) =>
   new Date(iso + "T00:00:00").toLocaleDateString("es-MX", {
     weekday: "long",
@@ -108,6 +133,7 @@ export default function PagosPage() {
   const [filas, setFilas] = useState<FilaDesglose[] | null>(null);
   const [tiendas, setTiendas] = useState<TiendaTrend[] | null>(null);
   const [inactivas, setInactivas] = useState<TiendaInactiva[] | null>(null);
+  const [integracion, setIntegracion] = useState<FilaIntegracion[] | null>(null);
   const [notas, setNotas] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -166,6 +192,17 @@ export default function PagosPage() {
       })
       .catch((e) => setError(e.message ?? "No se pudo calcular el desglose."))
       .finally(() => setLoading(false));
+  }, [week]);
+
+  useEffect(() => {
+    if (!week) return;
+    setIntegracion(null);
+    fetch(`/api/pagos/integraciones?week_start=${week.start}&week_end=${week.end}`, {
+      cache: "no-store",
+    })
+      .then((r) => r.json())
+      .then((res) => setIntegracion(Array.isArray(res.filas) ? res.filas : null))
+      .catch(() => setIntegracion(null));
   }, [week]);
 
   useEffect(() => {
@@ -261,6 +298,41 @@ export default function PagosPage() {
   const totalVentas = dias?.reduce((s, d) => s + d.en_ventas, 0) ?? 0;
   const totalOps = dias?.reduce((s, d) => s + d.en_operaciones, 0) ?? 0;
   const totalIntegraciones = dias?.reduce((s, d) => s + (d.integraciones ?? 0), 0) ?? 0;
+  const integPorCanal = useMemo(() => {
+    const m = new Map<string, Omit<FilaIntegracion, "dia">>();
+    (integracion ?? []).forEach((f) => {
+      const a = m.get(f.canal) ?? { canal: f.canal, n_ordenes: 0, venta: 0, n_efectivo: 0, n_tarjeta: 0, monto_efectivo: 0, monto_tarjeta: 0 };
+      a.n_ordenes += Number(f.n_ordenes);
+      a.venta += Number(f.venta);
+      a.n_efectivo += Number(f.n_efectivo);
+      a.n_tarjeta += Number(f.n_tarjeta);
+      a.monto_efectivo += Number(f.monto_efectivo);
+      a.monto_tarjeta += Number(f.monto_tarjeta);
+      m.set(f.canal, a);
+    });
+    return Array.from(m.values()).sort((a, b) => b.n_ordenes - a.n_ordenes);
+  }, [integracion]);
+  const integTotal = integPorCanal.reduce(
+    (t, c) => ({
+      n_ordenes: t.n_ordenes + c.n_ordenes,
+      venta: t.venta + c.venta,
+      n_efectivo: t.n_efectivo + c.n_efectivo,
+      n_tarjeta: t.n_tarjeta + c.n_tarjeta,
+      monto_efectivo: t.monto_efectivo + c.monto_efectivo,
+      monto_tarjeta: t.monto_tarjeta + c.monto_tarjeta,
+    }),
+    { n_ordenes: 0, venta: 0, n_efectivo: 0, n_tarjeta: 0, monto_efectivo: 0, monto_tarjeta: 0 }
+  );
+  const integPorDia = useMemo(() => {
+    const m = new Map<string, { n: number; venta: number }>();
+    (integracion ?? []).forEach((f) => {
+      const a = m.get(f.dia) ?? { n: 0, venta: 0 };
+      a.n += Number(f.n_ordenes);
+      a.venta += Number(f.venta);
+      m.set(f.dia, a);
+    });
+    return m;
+  }, [integracion]);
   const diferenciaTotal = Math.abs(totalVentas - totalOps);
   const hayQueRevisar = diferenciaTotal > UMBRAL_DIFERENCIA;
 
@@ -551,6 +623,108 @@ export default function PagosPage() {
                     </td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {week && !loading && integracion && integracion.length > 0 && (
+        <div className="mt-6 rounded-xl border border-ink-100 bg-white p-5 shadow-card">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-ink-900">Integraciones de la semana</h2>
+            <span className="text-xs text-ink-500">Solo completadas/devueltas, solo KFC</span>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-4 text-sm">
+            <p>
+              <span className="text-ink-500">Órdenes: </span>
+              <span className="font-semibold text-ink-900">{int(integTotal.n_ordenes)}</span>
+            </p>
+            <p>
+              <span className="text-ink-500">Venta: </span>
+              <span className="font-semibold text-ink-900">{money(integTotal.venta)}</span>
+            </p>
+            <p>
+              <span className="text-ink-500">Ticket promedio: </span>
+              <span className="font-semibold text-ink-900">
+                {money(integTotal.n_ordenes > 0 ? integTotal.venta / integTotal.n_ordenes : 0)}
+              </span>
+            </p>
+          </div>
+
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-ink-100 text-left text-xs text-ink-500">
+                  <th className="py-2 pr-4">Canal</th>
+                  <th className="py-2 pr-4 text-right">Órdenes</th>
+                  <th className="py-2 pr-4 text-right">Venta</th>
+                  <th className="py-2 pr-4 text-right">Ticket promedio</th>
+                  <th className="py-2 pr-4 text-right"># Efectivo</th>
+                  <th className="py-2 pr-4 text-right"># Tarjeta</th>
+                  <th className="py-2 pr-4 text-right">Monto efectivo</th>
+                  <th className="py-2 pr-4 text-right">Monto tarjeta</th>
+                </tr>
+              </thead>
+              <tbody>
+                {integPorCanal.map((c) => (
+                  <tr key={c.canal} className="border-b border-ink-100">
+                    <td className="py-2 pr-4 text-ink-900">{canalLabel(c.canal)}</td>
+                    <td className="py-2 pr-4 text-right text-ink-700">{int(c.n_ordenes)}</td>
+                    <td className="py-2 pr-4 text-right text-ink-700">{money(c.venta)}</td>
+                    <td className="py-2 pr-4 text-right text-ink-700">
+                      {money(c.n_ordenes > 0 ? c.venta / c.n_ordenes : 0)}
+                    </td>
+                    <td className="py-2 pr-4 text-right text-ink-700">{int(c.n_efectivo)}</td>
+                    <td className="py-2 pr-4 text-right text-ink-700">{int(c.n_tarjeta)}</td>
+                    <td className="py-2 pr-4 text-right text-ink-700">{money(c.monto_efectivo)}</td>
+                    <td className="py-2 pr-4 text-right text-ink-700">{money(c.monto_tarjeta)}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <td className="py-2 pr-4 font-semibold text-ink-900">Total</td>
+                  <td className="py-2 pr-4 text-right font-semibold text-ink-900">{int(integTotal.n_ordenes)}</td>
+                  <td className="py-2 pr-4 text-right font-semibold text-ink-900">{money(integTotal.venta)}</td>
+                  <td className="py-2 pr-4 text-right font-semibold text-ink-900">
+                    {money(integTotal.n_ordenes > 0 ? integTotal.venta / integTotal.n_ordenes : 0)}
+                  </td>
+                  <td className="py-2 pr-4 text-right font-semibold text-ink-900">{int(integTotal.n_efectivo)}</td>
+                  <td className="py-2 pr-4 text-right font-semibold text-ink-900">{int(integTotal.n_tarjeta)}</td>
+                  <td className="py-2 pr-4 text-right font-semibold text-ink-900">{money(integTotal.monto_efectivo)}</td>
+                  <td className="py-2 pr-4 text-right font-semibold text-ink-900">{money(integTotal.monto_tarjeta)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-6 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-ink-100 text-left text-xs text-ink-500">
+                  <th className="py-2 pr-4">Día</th>
+                  <th className="py-2 pr-4 text-right">Órdenes propias</th>
+                  <th className="py-2 pr-4 text-right">Integraciones</th>
+                  <th className="py-2 pr-4 text-right">% integraciones</th>
+                  <th className="py-2 pr-4 text-right">Venta integraciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(dias ?? []).map((d) => {
+                  const i = integPorDia.get(d.dia) ?? { n: 0, venta: 0 };
+                  const base = d.en_ventas + i.n;
+                  return (
+                    <tr key={d.dia} className="border-b border-ink-100 last:border-0">
+                      <td className="py-2 pr-4 capitalize text-ink-900">{diaLabel(d.dia)}</td>
+                      <td className="py-2 pr-4 text-right text-ink-700">{int(d.en_ventas)}</td>
+                      <td className="py-2 pr-4 text-right text-ink-700">{int(i.n)}</td>
+                      <td className="py-2 pr-4 text-right text-ink-700">
+                        {base > 0 ? `${((100 * i.n) / base).toFixed(1)}%` : "—"}
+                      </td>
+                      <td className="py-2 pr-4 text-right text-ink-700">{money(i.venta)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
