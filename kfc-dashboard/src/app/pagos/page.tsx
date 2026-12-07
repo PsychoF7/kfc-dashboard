@@ -9,6 +9,7 @@ interface DiaComparativa {
   en_ventas: number;
   en_operaciones: number;
   diferencia: number;
+  integraciones?: number;
 }
 
 interface FilaDesglose {
@@ -259,6 +260,7 @@ export default function PagosPage() {
 
   const totalVentas = dias?.reduce((s, d) => s + d.en_ventas, 0) ?? 0;
   const totalOps = dias?.reduce((s, d) => s + d.en_operaciones, 0) ?? 0;
+  const totalIntegraciones = dias?.reduce((s, d) => s + (d.integraciones ?? 0), 0) ?? 0;
   const diferenciaTotal = Math.abs(totalVentas - totalOps);
   const hayQueRevisar = diferenciaTotal > UMBRAL_DIFERENCIA;
 
@@ -350,7 +352,7 @@ export default function PagosPage() {
               Comparativa de órdenes (Ventas vs Operaciones)
             </h2>
             <span className="text-xs text-ink-500">
-              Solo completadas/devueltas, sin Mi Flotilla ni Franquicias, solo KFC
+              Solo completadas/devueltas, sin Mi Flotilla, Franquicias ni Integraciones, solo KFC
             </span>
           </div>
 
@@ -363,6 +365,12 @@ export default function PagosPage() {
               <span className="text-ink-500">Operaciones: </span>
               <span className="font-semibold text-ink-900">{int(totalOps)}</span>
             </p>
+            {totalIntegraciones > 0 && (
+              <p>
+                <span className="text-ink-500">Integraciones: </span>
+                <span className="font-semibold text-ink-900">{int(totalIntegraciones)}</span>
+              </p>
+            )}
             <p>
               <span className="text-ink-500">Diferencia: </span>
               <span className={`font-semibold ${hayQueRevisar ? "text-danger" : "text-success"}`}>
@@ -387,6 +395,7 @@ export default function PagosPage() {
                   <th className="py-2 pr-4 text-right">Ventas</th>
                   <th className="py-2 pr-4 text-right">Operaciones</th>
                   <th className="py-2 pr-4 text-right">Diferencia</th>
+                  {totalIntegraciones > 0 && <th className="py-2 pr-4 text-right">Integraciones</th>}
                 </tr>
               </thead>
               <tbody>
@@ -402,6 +411,9 @@ export default function PagosPage() {
                     >
                       {int(d.diferencia)}
                     </td>
+                    {totalIntegraciones > 0 && (
+                      <td className="py-2 pr-4 text-right text-ink-500">{int(d.integraciones ?? 0)}</td>
+                    )}
                   </tr>
                 ))}
               </tbody>
