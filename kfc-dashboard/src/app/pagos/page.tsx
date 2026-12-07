@@ -158,6 +158,7 @@ export default function PagosPage() {
 
   const [historico, setHistorico] = useState<HistoricoFila[] | null>(null);
   const [histIntegraciones, setHistIntegraciones] = useState<HistoricoIntegracion[]>([]);
+  const [integAbiertas, setIntegAbiertas] = useState<Set<string>>(new Set());
   const [filtroSemana, setFiltroSemana] = useState("");
   const [semanasAbiertas, setSemanasAbiertas] = useState<Set<string>>(new Set());
   const [composerOpen, setComposerOpen] = useState(false);
@@ -249,6 +250,7 @@ export default function PagosPage() {
   // Si filtras una sola semana, se muestra ya desplegada.
   useEffect(() => {
     setSemanasAbiertas(filtroSemana ? new Set([filtroSemana]) : new Set());
+    setIntegAbiertas(filtroSemana ? new Set([filtroSemana]) : new Set());
   }, [filtroSemana]);
 
   async function guardarHistorico() {
@@ -1053,11 +1055,42 @@ export default function PagosPage() {
                       }),
                       { n_ordenes: 0, venta: 0, n_efectivo: 0, n_tarjeta: 0, monto_efectivo: 0, monto_tarjeta: 0 }
                     );
+                    const abierta = integAbiertas.has(semana);
+                    const alternar = () =>
+                      setIntegAbiertas((prev) => {
+                        const n = new Set(prev);
+                        if (n.has(semana)) n.delete(semana);
+                        else n.add(semana);
+                        return n;
+                      });
                     return (
                       <Fragment key={semana}>
-                        <tr className="border-b border-ink-100 bg-ink-50">
-                          <td className="py-2.5 pr-4 font-medium text-ink-900">
-                            {getWeekRange(semana).fullLabel}
+                        <tr
+                          onClick={alternar}
+                          className={`cursor-pointer border-b border-ink-100 hover:bg-ink-50 ${
+                            abierta ? "bg-ink-50" : ""
+                          }`}
+                        >
+                          <td className="py-2.5 pr-4">
+                            <button
+                              type="button"
+                              aria-expanded={abierta}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                alternar();
+                              }}
+                              className="flex items-center gap-2 whitespace-nowrap text-left font-medium text-ink-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                            >
+                              <span
+                                aria-hidden
+                                className={`inline-block text-xs text-ink-500 transition-transform duration-150 motion-reduce:transition-none ${
+                                  abierta ? "rotate-90" : ""
+                                }`}
+                              >
+                                ▶
+                              </span>
+                              {getWeekRange(semana).fullLabel}
+                            </button>
                           </td>
                           <td className="py-2 pr-4 text-right font-semibold text-ink-900">{int(t.n_ordenes)}</td>
                           <td className="py-2 pr-4 text-right font-semibold text-ink-900">{money(t.venta)}</td>
@@ -1066,8 +1099,9 @@ export default function PagosPage() {
                           <td className="py-2 pr-4 text-right font-semibold text-ink-900">{money(t.monto_efectivo)}</td>
                           <td className="py-2 pr-4 text-right font-semibold text-ink-900">{money(t.monto_tarjeta)}</td>
                         </tr>
-                        {lista.map((c) => (
-                          <tr key={semana + c.canal} className="border-b border-ink-100">
+                        {abierta &&
+                          lista.map((c) => (
+                          <tr key={semana + c.canal} className="border-b border-ink-100 bg-ink-50/50">
                             <td className="py-2 pl-7 pr-4 text-ink-700">{canalLabel(c.canal)}</td>
                             <td className="py-2 pr-4 text-right text-ink-700">{int(c.n_ordenes)}</td>
                             <td className="py-2 pr-4 text-right text-ink-700">{money(c.venta)}</td>
