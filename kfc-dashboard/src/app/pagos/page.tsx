@@ -59,6 +59,17 @@ interface HistoricoFila {
   estado: string;
 }
 
+interface HistoricoIntegracion {
+  semana_inicio: string;
+  canal: string;
+  n_ordenes: number;
+  venta: number;
+  n_efectivo: number;
+  n_tarjeta: number;
+  monto_efectivo: number;
+  monto_tarjeta: number;
+}
+
 interface SemanaHistorico {
   semana_inicio: string;
   general: HistoricoFila | undefined;
@@ -146,6 +157,7 @@ export default function PagosPage() {
   );
 
   const [historico, setHistorico] = useState<HistoricoFila[] | null>(null);
+  const [histIntegraciones, setHistIntegraciones] = useState<HistoricoIntegracion[]>([]);
   const [filtroSemana, setFiltroSemana] = useState("");
   const [semanasAbiertas, setSemanasAbiertas] = useState<Set<string>>(new Set());
   const [composerOpen, setComposerOpen] = useState(false);
@@ -224,6 +236,16 @@ export default function PagosPage() {
       .catch(() => setHistorico([]));
   }, [filtroSemana, guardadoOk]);
 
+  useEffect(() => {
+    const url = filtroSemana
+      ? `/api/pagos/historico-integraciones?week_start=${filtroSemana}`
+      : "/api/pagos/historico-integraciones";
+    fetch(url, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((res) => setHistIntegraciones(Array.isArray(res.filas) ? res.filas : []))
+      .catch(() => setHistIntegraciones([]));
+  }, [filtroSemana, guardadoOk]);
+
   // Si filtras una sola semana, se muestra ya desplegada.
   useEffect(() => {
     setSemanasAbiertas(filtroSemana ? new Set([filtroSemana]) : new Set());
@@ -240,6 +262,15 @@ export default function PagosPage() {
       });
       const data = await res.json();
       if (data?.error) throw new Error(data.error);
+      const resInt = await fetch("/api/pagos/historico-integraciones", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ week_start: week.start, week_end: week.end, filas: integPorCanal }),
+      });
+      const dataInt = await resInt.json();
+      if (dataInt?.error) {
+        throw new Error(`Se guardó el desglose, pero no las integraciones: ${dataInt.error}`);
+      }
       setGuardadoOk(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo guardar en el histórico.");
@@ -386,6 +417,16 @@ export default function PagosPage() {
           ),
       }));
   }, [historico]);
+
+  const integHistPorSemana = useMemo(() => {
+    const m = new Map<string, HistoricoIntegracion[]>();
+    histIntegraciones.forEach((h) => {
+      const l = m.get(h.semana_inicio) ?? [];
+      l.push(h);
+      m.set(h.semana_inicio, l);
+    });
+    return Array.from(m.entries()).sort(([a], [b]) => b.localeCompare(a));
+  }, [histIntegraciones]);
 
   const todasAbiertas =
     semanasHistorico.length > 0 &&
@@ -981,6 +1022,68 @@ export default function PagosPage() {
               </table>
             </div>
           </>
+        )}
+
+        {integHistPorSemana.length > 0 && (
+          <div className="mt-6">
+            <h3 className="text-sm font-semibold text-ink-900">Histórico de integraciones</h3>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-ink-100 text-left text-xs text-ink-500">
+                    <th className="py-2 pr-4">Semana</th>
+                    <th className="py-2 pr-4 text-right">Órdenes</th>
+                    <th className="py-2 pr-4 text-right">Venta</th>
+                    <th className="py-2 pr-4 text-right"># Efectivo</th>
+                    <th className="py-2 pr-4 text-right"># Tarjeta</th>
+                    <th className="py-2 pr-4 text-right">Monto efectivo</th>
+                    <th className="py-2 pr-4 text-right">Monto tarjeta</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {integHistPorSemana.map(([semana, lista]) => {
+                    const t = lista.reduce(
+                      (a, c) => ({
+                        n_ordenes: a.n_ordenes + Number(c.n_ordenes),
+                        venta: a.venta + Number(c.venta),
+                        n_efectivo: a.n_efectivo + Number(c.n_efectivo),
+                        n_tarjeta: a.n_tarjeta + Number(c.n_tarjeta),
+                        monto_efectivo: a.monto_efectivo + Number(c.monto_efectivo),
+                        monto_tarjeta: a.monto_tarjeta + Number(c.monto_tarjeta),
+                      }),
+                      { n_ordenes: 0, venta: 0, n_efectivo: 0, n_tarjeta: 0, monto_efectivo: 0, monto_tarjeta: 0 }
+                    );
+                    return (
+                      <Fragment key={semana}>
+                        <tr className="border-b border-ink-100 bg-ink-50">
+                          <td className="py-2.5 pr-4 font-medium text-ink-900">
+                            {getWeekRange(semana).fullLabel}
+                          </td>
+                          <td className="py-2 pr-4 text-right font-semibold text-ink-900">{int(t.n_ordenes)}</td>
+                          <td className="py-2 pr-4 text-right font-semibold text-ink-900">{money(t.venta)}</td>
+                          <td className="py-2 pr-4 text-right font-semibold text-ink-900">{int(t.n_efectivo)}</td>
+                          <td className="py-2 pr-4 text-right font-semibold text-ink-900">{int(t.n_tarjeta)}</td>
+                          <td className="py-2 pr-4 text-right font-semibold text-ink-900">{money(t.monto_efectivo)}</td>
+                          <td className="py-2 pr-4 text-right font-semibold text-ink-900">{money(t.monto_tarjeta)}</td>
+                        </tr>
+                        {lista.map((c) => (
+                          <tr key={semana + c.canal} className="border-b border-ink-100">
+                            <td className="py-2 pl-7 pr-4 text-ink-700">{canalLabel(c.canal)}</td>
+                            <td className="py-2 pr-4 text-right text-ink-700">{int(c.n_ordenes)}</td>
+                            <td className="py-2 pr-4 text-right text-ink-700">{money(c.venta)}</td>
+                            <td className="py-2 pr-4 text-right text-ink-700">{int(c.n_efectivo)}</td>
+                            <td className="py-2 pr-4 text-right text-ink-700">{int(c.n_tarjeta)}</td>
+                            <td className="py-2 pr-4 text-right text-ink-700">{money(c.monto_efectivo)}</td>
+                            <td className="py-2 pr-4 text-right text-ink-700">{money(c.monto_tarjeta)}</td>
+                          </tr>
+                        ))}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
         )}
       </div>
 
