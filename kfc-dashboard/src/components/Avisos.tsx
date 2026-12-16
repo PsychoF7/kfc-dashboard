@@ -135,3 +135,30 @@ export function AvisosProvider({ activo, children }: { activo: boolean; children
     </AvisosCtx.Provider>
   );
 }
+
+/** Campana fija en la parte superior de cada sección. */
+export function CampanaAvisos() {
+  const { pendientes, abrirPanel, datosHasta } = useAvisos();
+  return (
+    <div className="flex items-center justify-end gap-3 px-6 pt-3">
+      {datosHasta && <span className="text-xs text-ink-500">Datos al {fechaCorta(datosHasta)}</span>}
+      <button
+        type="button"
+        onClick={abrirPanel}
+        title="Ver avisos"
+        aria-label="Ver avisos"
+        className="relative flex h-9 w-9 items-center justify-center rounded-full border border-ink-100 bg-white text-ink-500 shadow-card transition-colors hover:text-ink-900"
+      >
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9" />
+          <path d="M10 20a2 2 0 0 0 4 0" />
+        </svg>
+        {pendientes > 0 && (
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-danger px-1 text-[11px] font-semibold text-white">
+            {pendientes}
+          </span>
+        )}
+      </button>
+    </div>
+  );
+}
