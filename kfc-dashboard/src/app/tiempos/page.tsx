@@ -1,6 +1,6 @@
 "use client";
 
-import { usePermiso } from "@/components/Sesion";
+import { useEsConsulta } from "@/components/Sesion";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import clsx from "clsx";
@@ -258,6 +258,19 @@ function GraficaHora({ datos }: { datos: TiemposPanorama["por_hora"] }) {
 function BarraEtapas({ etapas }: { etapas: { nombre: string; min: number | null; color: string }[] }) {
   const total = etapas.reduce((s, e) => s + (e.min ?? 0), 0);
   if (!total) return <p className="text-xs text-ink-500">Sin datos.</p>;
+  // Porcentajes enteros que siempre suman 100 (método del mayor residuo).
+  const crudos = etapas.map((e) => ((e.min ?? 0) / total) * 100);
+  const pct = crudos.map((x) => Math.floor(x));
+  let faltan = 100 - pct.reduce((s, x) => s + x, 0);
+  crudos
+    .map((x, i) => ({ i, r: x - Math.floor(x) }))
+    .sort((m, n) => n.r - m.r)
+    .forEach(({ i }) => {
+      if (faltan > 0) {
+        pct[i] += 1;
+        faltan -= 1;
+      }
+    });
   return (
     <div>
       <div className="flex h-9 w-full overflow-hidden rounded-lg">
@@ -273,11 +286,11 @@ function BarraEtapas({ etapas }: { etapas: { nombre: string; min: number | null;
         ))}
       </div>
       <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-700">
-        {etapas.map((e) => (
+        {etapas.map((e, i) => (
           <span key={e.nombre} className="flex items-center gap-1.5">
             <span className="h-3 w-3 rounded-sm" style={{ background: e.color }} />
             {e.nombre}: <span className="font-semibold">{minutos(e.min)}</span>
-            <span className="text-ink-500">({Math.round(((e.min ?? 0) / total) * 100)}%)</span>
+            <span className="text-ink-500">({pct[i]}%)</span>
           </span>
         ))}
       </div>
@@ -297,7 +310,7 @@ function ZonasRojas({
   opciones: FilterOptions | null;
   onCambio: () => void;
 }) {
-  const lectura = !usePermiso("editar:tiempos");
+  const lectura = useEsConsulta();
   const vacia = { alcance: "zona" as AlcanceZonaRoja, valores: [] as string[], horario: "", nota: "" };
   const [borrador, setBorrador] = useState<(typeof vacia & { id?: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -467,7 +480,7 @@ function ZonasRojas({
 // Página
 // ---------------------------------------------------------------------
 export default function TiemposPage() {
-  const soloConsulta = !usePermiso("excel:tiempos");
+  const soloConsulta = useEsConsulta();
   const [opciones, setOpciones] = useState<FilterOptions | null>(null);
   const [filtros, setFiltros] = useState<DashboardFilters>(EMPTY_FILTERS);
   const [data, setData] = useState<TiemposPanorama | null>(null);
