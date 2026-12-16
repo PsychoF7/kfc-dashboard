@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { useSesion } from "@/components/Sesion";
-import { useAvisos, fechaCorta } from "@/components/Avisos";
 import { ETIQUETA_ROL, paginaPermitida } from "@/lib/permisos";
 
 // Íconos simples (trazo), para que el menú se entienda aun contraído.
@@ -48,7 +47,6 @@ const LLAVE_TEMA = "kfc-tema";
 export default function Sidebar() {
   const pathname = usePathname();
   const sesion = useSesion();
-  const { pendientes, datosHasta, abrirPanel } = useAvisos();
   const rol = sesion?.rol ?? "consulta";
   const permisos = sesion?.permisos ?? [];
   const visibles = AVAILABLE.filter((i) => paginaPermitida(rol, permisos, i.href));
@@ -162,32 +160,6 @@ export default function Sidebar() {
       </nav>
 
       <div className="space-y-1 border-t border-ink-100 p-3">
-        {sesion && (
-          <button
-            type="button"
-            onClick={abrirPanel}
-            title={datosHasta ? `Avisos · Datos al ${fechaCorta(datosHasta)}` : "Avisos"}
-            aria-label="Ver avisos"
-            className={clsx(
-              "relative flex w-full items-center rounded-xl py-2.5 text-sm font-medium text-ink-500 transition-colors hover:bg-ink-50 hover:text-ink-900",
-              contraido ? "justify-center" : "gap-3 px-3"
-            )}
-          >
-            <Icono>
-              <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9" />
-              <path d="M10 20a2 2 0 0 0 4 0" />
-            </Icono>
-            {!contraido && <span>Avisos</span>}
-            {pendientes > 0 && (
-              <span className={clsx("flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-danger px-1 text-[11px] font-semibold text-white", contraido ? "absolute right-1 top-1" : "ml-auto")}>
-                {pendientes}
-              </span>
-            )}
-          </button>
-        )}
-        {sesion && datosHasta && !contraido && (
-          <p className="px-3 pb-1 text-xs text-ink-500">Datos al {fechaCorta(datosHasta)}</p>
-        )}
         <button
           type="button"
           onClick={alternarTema}
