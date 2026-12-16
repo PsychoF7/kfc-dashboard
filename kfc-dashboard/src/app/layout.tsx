@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Gantari } from "next/font/google";
 import Sidebar from "@/components/Sidebar";
 import { SesionProvider } from "@/components/Sesion";
-import { AvisosProvider } from "@/components/Avisos";
+import { AvisosProvider, CampanaAvisos } from "@/components/Avisos";
 import { sesionActual, permisosDe } from "@/lib/auth-server";
 import "./globals.css";
 
@@ -35,7 +35,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {sesion ? (
               <div className="flex h-screen w-full overflow-hidden">
                 <Sidebar />
-                <main className="flex-1 overflow-y-auto">{children}</main>
+                <main className="flex-1 overflow-y-auto">
+                  <CampanaAvisos />
+                  {children}
+                </main>
               </div>
             ) : (
               // Sin sesión (pantalla de entrada): sin menú lateral
